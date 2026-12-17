@@ -1,6 +1,6 @@
 # GitHub workflows (owner activation required)
 
-The Muse GitHub App installation has no `workflows` permission
+The current GitHub App installation has no `workflows` permission
 (creating `.github/workflows/*.yml` via the connector returns
 `403 Resource not accessible by integration`), so these workflow files are
 delivered here instead of under `.github/workflows/`.
