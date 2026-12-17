@@ -1,0 +1,119 @@
+# Install this file as .github/workflows/closed-issue-checkbox-guard.yml to activate it.
+# It is staged here because the current GitHub App integration currently receives
+# HTTP 403 when writing under .github/workflows/ (missing workflows permission).
+name: Closed issue checkbox guard
+
+# Rule: a closed issue must not contain unchecked task-list items.
+# If it does, reopen it and comment with the remaining items so the
+# work is finished before the issue is closed again.
+
+"on":
+  issues:
+    types: [closed, edited]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: closed-issue-checkbox-guard
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reopen closed issues with unchecked tasks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          API = "https://api.github.com"
+          REPO = os.environ["REPO"]
+          HEADERS = {
+              "Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+          UNCHECKED = re.compile(r"^\s*[-*+]\s+\[\s\]\s*(.+?)\s*$", re.MULTILINE)
+          FENCED = re.compile(r"(```|~~~).*?\1", re.DOTALL)
+          HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+
+          def request(method, path, payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              req = urllib.request.Request(
+                  f"{API}{path}", data=data, headers=HEADERS, method=method
+              )
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = response.read()
+                  return json.loads(body) if body else None
+
+
+          def unchecked_items(body):
+              text = HTML_COMMENT.sub("", FENCED.sub("", body or ""))
+              return UNCHECKED.findall(text)
+
+
+          def check(issue):
+              if issue.get("state") != "closed" or "pull_request" in issue:
+                  return False
+              items = unchecked_items(issue.get("body"))
+              if not items:
+                  return False
+              number = issue["number"]
+              listed = "\n".join(f"- [ ] {item}" for item in items[:50])
+              if len(items) > 50:
+                  listed += f"\n- … and {len(items) - 50} more"
+              request("PATCH", f"/repos/{REPO}/issues/{number}", {"state": "open"})
+              request(
+                  "POST",
+                  f"/repos/{REPO}/issues/{number}/comments",
+                  {
+                      "body": (
+                          "Reopened automatically: a closed issue must not contain "
+                          "unchecked tasks. Remaining unchecked items:\n\n"
+                          f"{listed}\n\n"
+                          "Please finish and tick every item before closing this issue again."
+                      )
+                  },
+              )
+              print(f"Reopened #{number} ({len(items)} unchecked item(s))")
+              return True
+
+
+          reopened = 0
+          if os.environ["EVENT_NAME"] == "issues":
+              with open(os.environ["EVENT_PATH"], encoding="utf-8") as handle:
+                  event = json.load(handle)
+              # Re-fetch so an edit that ticked the last box is honoured.
+              number = event["issue"]["number"]
+              issue = request("GET", f"/repos/{REPO}/issues/{number}")
+              reopened += check(issue)
+          else:
+              page = 1
+              while True:
+                  issues = request(
+                      "GET",
+                      f"/repos/{REPO}/issues?state=closed&per_page=100&page={page}",
+                  )
+                  if not issues:
+                      break
+                  for issue in issues:
+                      reopened += check(issue)
+                  if len(issues) < 100:
+                      break
+                  page += 1
+          print(f"Done. Reopened {reopened} issue(s).")
+          PY
