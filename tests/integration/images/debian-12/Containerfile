@@ -4,7 +4,7 @@
 
 # debian-12 with systemd as PID 1, the way a minimal cloud server boots (no policy-rc.d, which
 # stops services from starting in Docker images). Used by tests/integration/run.sh.
-FROM debian:12@sha256:2c037a04925515fdd6ea85ea14a682d0e79931f5e9f5d07b6dbfc6ba12f9e858
+FROM debian:12@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
 
 RUN apt-get update -q \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
