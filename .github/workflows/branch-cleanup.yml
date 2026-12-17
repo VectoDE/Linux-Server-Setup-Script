@@ -43,10 +43,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run }}
-          EVENT_MERGED: ${{ github.event.pull_request.merged }}
-          EVENT_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          EVENT_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          EVENT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           cat > /tmp/cleanup.py << 'PY'
@@ -55,15 +51,15 @@ jobs:
           dry_run = os.environ.get("DRY_RUN", "") == "true"
           def gh(*args):
               return subprocess.check_output(["gh", *args], text=True)
+          def gh_list(path):
+              pages = json.loads(gh("api", "--paginate", "--slurp", path))
+              return [item for page in pages for item in page]
           default = gh("api", f"repos/{repo}", "--jq", ".default_branch").strip()
-          branches = json.loads(gh("api", "--paginate", f"repos/{repo}/branches?per_page=100",
-                                     "--slurp", "--jq", "add // []"))
-          open_heads = set(json.loads(gh("api", "--paginate",
-              f"repos/{repo}/pulls?state=open&per_page=100", "--slurp", "--jq",
-              "[add // [] | .[] | select(.head.repo.full_name == \"" + repo + "\") | .head.ref]")))
+          branches = gh_list(f"repos/{repo}/branches?per_page=100")
+          open_heads = {pr["head"]["ref"] for pr in gh_list(f"repos/{repo}/pulls?state=open&per_page=100")
+                        if (pr.get("head", {}).get("repo") or {}).get("full_name") == repo}
           merged = {}
-          for pr in json.loads(gh("api", "--paginate",
-              f"repos/{repo}/pulls?state=closed&per_page=100", "--slurp", "--jq", "add // []")):
+          for pr in gh_list(f"repos/{repo}/pulls?state=closed&per_page=100"):
               if pr.get("merged_at") and (pr.get("head", {}).get("repo") or {}).get("full_name") == repo:
                   merged.setdefault(pr["head"]["ref"], set()).add(pr["head"]["sha"])
           deleted = kept = 0
