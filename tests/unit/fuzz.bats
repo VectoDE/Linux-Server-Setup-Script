@@ -26,7 +26,10 @@ fuzz_line() {
 @test "fuzz: a random configuration file is parsed or refused, nothing else" {
 	local i key
 	for ((i = 1; i <= 100; i++)); do
-		{ fuzz_line "file-$i"; printf '\nLSS_FUZZ_%s=1\n' "$i"; } >"${CONF}"
+		{
+			fuzz_line "file-$i"
+			printf '\nLSS_FUZZ_%s=1\n' "$i"
+		} >"${CONF}"
 		run config_load_file "${CONF}"
 		[ "${status}" -le 1 ] || {
 			echo "iteration $i: unexpected exit ${status}"
