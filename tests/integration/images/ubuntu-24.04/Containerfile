@@ -4,7 +4,7 @@
 
 # ubuntu-24.04 with systemd as PID 1, the way a minimal cloud server boots (no policy-rc.d, which
 # stops services from starting in Docker images). Used by tests/integration/run.sh.
-FROM ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+FROM ubuntu:24.10@sha256:cdf755952ed117f6126ff4e65810bf93767d4c38f5c7185b50ec1f1078b464cc
 
 RUN apt-get update -q \
 	&& DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
