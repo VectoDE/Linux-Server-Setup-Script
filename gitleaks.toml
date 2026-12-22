@@ -6,9 +6,12 @@
 [extend]
 useDefault = true
 
-# tests/unit/network.bats held WireGuard peer keys for the unit tests: peer public keys used with the stubbed
-# modules, not credentials. The file is gone from main, but the values stay in the history, which is not
-# rewritten, so a scan of a commit range that contains them reports them again. Issue #42.
+# 78ea7af added tests/unit/network.bats with WireGuard peer keys for the unit tests: peer public keys used with the
+# stubbed modules, not credentials. The file is gone from main, but the values stay in the history, which is not
+# rewritten, so a scan of a commit range that contains them reports them again. The exception is limited to that
+# commit and that file, so a later finding there is still reported. Issue #42.
 [[allowlists]]
-description = "test fixtures in the removed tests/unit/network.bats"
+description = "WireGuard peer test keys added in 78ea7af to tests/unit/network.bats"
+commits = ["78ea7af4af2a90de1e21a4a07aec3f6b0f8c5371"]
 paths = ['''tests/unit/network\.bats''']
+condition = "AND"
