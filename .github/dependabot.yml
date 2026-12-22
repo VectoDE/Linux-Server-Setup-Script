@@ -13,6 +13,13 @@ updates:
     cooldown:
       default-days: 7
     labels: [dependencies, ci]
+    ignore:
+      # harden-runner 2.24.0 breaks the VM jobs of the integration matrix: after the auditd module installs,
+      # its service is not running, so "ubuntu-24.04 VM / kernel" and "VM / profile minimal-secure" fail while
+      # the rest of the matrix passes (issue #42, PR #35; reproduced with PR #45, which only bumps harden-runner).
+      # Remove the pin once a later version fixes it.
+      - dependency-name: 'step-security/harden-runner'
+        versions: ['2.24.0']
     groups:
       actions:
         patterns: ['*']
