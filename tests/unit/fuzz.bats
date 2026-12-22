@@ -24,11 +24,10 @@ fuzz_line() {
 }
 
 @test "fuzz: a random configuration file is parsed or refused, nothing else" {
-	local i key status
+	local i key
 	for ((i = 1; i <= 100; i++)); do
 		{ fuzz_line "file-$i"; printf '\nLSS_FUZZ_%s=1\n' "$i"; } >"${CONF}"
 		run config_load_file "${CONF}"
-		status=${status}
 		[ "${status}" -le 1 ] || {
 			echo "iteration $i: unexpected exit ${status}"
 			return 1
@@ -47,10 +46,9 @@ fuzz_line() {
 }
 
 @test "fuzz: a random --set pair is accepted or refused, nothing else" {
-	local i status
+	local i
 	for ((i = 1; i <= 100; i++)); do
 		run config_set_arg "$(fuzz_line "set-$i")"
-		status=${status}
 		[ "${status}" -le 1 ] || {
 			echo "iteration $i: unexpected exit ${status}"
 			return 1
