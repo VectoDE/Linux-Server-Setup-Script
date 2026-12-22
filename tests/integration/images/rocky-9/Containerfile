@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # rocky-9 with systemd as PID 1, the way a minimal cloud server boots. Used by tests/integration/run.sh.
-FROM rockylinux/rockylinux:9@sha256:8101994123cf3d0a8fee517bee7f39e555c7d92bd2d9eb3303cc988a0eeed00f
+FROM rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4
 
 RUN dnf -y -q --allowerasing install \
 		ca-certificates cronie curl dbus gnupg2 iproute openssh-server policycoreutils procps-ng sudo systemd tar which \
