@@ -11,14 +11,14 @@ setup() {
 	CONF=${BATS_TEST_TMPDIR}/lss.conf
 }
 
-# fuzz_line SEED: 64 characters of the tricky set, one per hex digit of sha256(SEED).
+# fuzz_line SEED: 32 characters of the tricky set, one per hex byte pair of sha256(SEED).
 fuzz_line() {
 	local hex i index
 	local pool="LSS_ =#\"'\`\$();&|/<>{}[]!*?:-.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 	hex=$(printf '%s' "$1" | sha256sum)
 	hex=${hex%% *}
-	for ((i = 0; i < ${#hex}; i++)); do
-		index=$((16#${hex:i:1} % ${#pool}))
+	for ((i = 0; i + 1 < ${#hex}; i += 2)); do
+		index=$((16#${hex:i:2} % ${#pool}))
 		printf '%s' "${pool:index:1}"
 	done
 }
